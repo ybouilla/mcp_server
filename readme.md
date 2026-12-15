@@ -1,0 +1,105 @@
+# Health support MCP server
+
+An MCP server that helps a healthcare support team sort incoming requests and find the right internal procedure.
+Requests are classified by a model running on your own machine (Qwen, served by vLLM).
+
+All procedures, messages and patient documents are fictional; some were generated with AI.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `classify_request` | category, urgency and one-sentence summary of a request (local model only) |
+| `classify_document` | type of a document in `documents/` (local model only, the content is never returned) |
+| `search_knowledge_base` | finds the most relevant passages in `knowledge_base/*.md` |
+| `ask_llm` | free question to Qwen, or to Gemini if cloud use is enabled |
+| `model_info` | shows the current model configuration |
+
+## Install
+
+Requires Python 3.10 or later.
+
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install -r requirements.txt
+cp .env.example .env
+```
+
+## Run
+
+Serve the model locally:
+
+```bash
+vllm serve Qwen/Qwen2.5-7B-Instruct --host 127.0.0.1 --port 8000
+```
+
+Then try the tools with MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector python server.py
+```
+
+## Results
+
+Measured with `Qwen2.5-7B-Instruct-AWQ` on a Colab GPU, on fictional examples:
+
+| Test | Correct |
+|---|---|
+| Category of the request | **18/20** |
+| Medical emergencies detected | **2/2** |
+| Urgency level (low, medium, high) | 9/20 |
+| Document type, with its title | 6/7 |
+| Document type, without its title | 7/7 |
+
+- **Urgency is the weak point.** The model usually rates requests as more urgent than expected, and the prompt does not define the three levels yet.
+- **Summaries can be wrong.** Asked whether the company hires interns, the model wrote that it does not, which it cannot know.
+- **The health data flag missed all four medical messages.** It relies on a short word list.
+
+These test sets are small: the figures describe this demo, not how it would perform in real use.
+
+## Evaluate
+
+With the model running, score it on 20 fictional messages (`eval/messages.json`):
+
+```bash
+python eval/evaluate.py
+```
+
+It reports correct categories, correct urgency levels, detected emergencies, and lists every mistake.
+
+To score document recognition, with and without the titles:
+
+```bash
+python eval/evaluate_documents.py
+```
+
+No GPU? Open `colab_demo.ipynb` in Google Colab: it starts the model and runs everything.
+
+## Data protection
+
+- `classify_request` and `classify_document` always use the local model.
+- Patient documents are in `documents/`, which `search_knowledge_base` never reads.
+- There is no user authentication: a real service would need access rights for each document.
+- `ask_llm` refuses Gemini unless `ALLOW_CLOUD=true`.
+- **The MCP client matters too.** If the client itself relies on a cloud model, that model sees the messages before
+  this server does. With real health data, use a client that runs on a local model.
+
+## Limitations
+
+- The search counts matching words. Embeddings would handle synonyms and spelling mistakes.
+- `may_contain_health_data` relies on a short word list and misses many cases. It is a hint, not a safeguard.
+- Urgency levels and summaries must be checked by a person.
+
+
+## When should I use MCP over REST API?
+
+Use MCP when:
+
+1. You are building AI agents that need to execute business operations.
+
+2. You want multiple AI applications to reuse the same integrations.
+
+3. You need dynamic discovery of tools and capabilities.
+
+4. You want to expose enterprise systems through a standardized AI integration protocol.

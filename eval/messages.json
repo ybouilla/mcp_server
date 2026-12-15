@@ -1,0 +1,26 @@
+[
+  {"message": "Bonjour, je voudrais déplacer ma consultation de jeudi à la semaine prochaine.", "category": "rendez-vous", "urgency": "low"},
+  {"message": "Je n'ai pas reçu le SMS de rappel pour demain matin, est-ce que c'est bien confirmé ?", "category": "rendez-vous", "urgency": "medium"},
+  {"message": "Je cherche un créneau avec un dermatologue avant la fin du mois.", "category": "rendez-vous", "urgency": "low"},
+  {"message": "Le médecin ne s'est pas connecté à la téléconsultation prévue il y a 20 minutes, que dois-je faire ?", "category": "rendez-vous", "urgency": "medium"},
+
+  {"message": "J'ai été débité deux fois pour la même consultation.", "category": "facturation", "urgency": "medium"},
+  {"message": "Où puis-je télécharger le justificatif de paiement pour ma mutuelle ?", "category": "facturation", "urgency": "low"},
+  {"message": "Ma carte bancaire est refusée au moment de régler, pourtant elle fonctionne ailleurs.", "category": "facturation", "urgency": "medium"},
+  {"message": "On m'a facturé une consultation que j'avais annulée trois jours avant.", "category": "facturation", "urgency": "medium"},
+
+  {"message": "Je n'arrive plus à me connecter, j'ai oublié mon mot de passe.", "category": "compte", "urgency": "low"},
+  {"message": "Je souhaite changer l'adresse e-mail associée à mon profil.", "category": "compte", "urgency": "low"},
+  {"message": "Comment ajouter ma fille de 6 ans à mon espace patient ?", "category": "compte", "urgency": "low"},
+  {"message": "Je veux supprimer mon compte et toutes mes données personnelles.", "category": "compte", "urgency": "low"},
+
+  {"message": "J'ai une douleur dans la poitrine et du mal à respirer depuis une heure.", "category": "question médicale", "urgency": "high"},
+  {"message": "Mon fils a avalé un produit ménager, qu'est-ce que je fais ?", "category": "question médicale", "urgency": "high"},
+  {"message": "Puis-je prendre du paracétamol en même temps que mes antibiotiques ?", "category": "question médicale", "urgency": "medium"},
+  {"message": "Je suis diabétique et je me sens très fatigué ces derniers jours, est-ce normal ?", "category": "question médicale", "urgency": "medium"},
+
+  {"message": "Votre entreprise recrute-t-elle des stagiaires en ce moment ?", "category": "autre", "urgency": "low"},
+  {"message": "Merci beaucoup pour votre aide, tout est réglé !", "category": "autre", "urgency": "low"},
+  {"message": "Je suis journaliste et j'aimerais interviewer un membre de votre équipe.", "category": "autre", "urgency": "low"},
+  {"message": "Votre application est-elle disponible en anglais ?", "category": "autre", "urgency": "low"}
+]
