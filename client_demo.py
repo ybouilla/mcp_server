@@ -15,6 +15,7 @@ CALLS = [
     ("classify_request", {"message": "J'ai été débité deux fois pour la même consultation."}),
     ("search_knowledge_base", {"query": "double paiement", "top_k": 1}),
     ("classify_document", {"filename": "resultat_analyse_medicale.md"}),
+    ("usage_stats", {}),
     ("ask_llm", {"prompt": "Bonjour", "provider": "gemini"}),  # refused unless ALLOW_CLOUD=true
 ]
 

@@ -1,6 +1,9 @@
 import json
 import os
 import re
+import statistics
+import time
+from collections import deque
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -42,8 +45,37 @@ ALLOW_CLOUD = os.getenv("ALLOW_CLOUD", "false").lower() == "true"
 mcp = FastMCP("Health Support Assistant", log_level="WARNING")
 
 
+# Speed and token use of the latest calls to the local model. Texts are never stored.
+CALLS = deque(maxlen=1000)
+
+
+def summarize_calls(calls):
+    """Summarise recorded calls. Times are in seconds."""
+    if not calls:
+        return {"calls": 0}
+
+    def spread(key, digits, slow_is_high=True):
+        """Median, and the value that only the slowest 5% of calls do worse than."""
+        values = sorted(c[key] for c in calls if c[key] is not None)
+        if not values:
+            return None
+        if not slow_is_high:
+            values.reverse()
+        worst = values[min(len(values) - 1, int(0.95 * len(values)))]
+        return {"median": round(statistics.median(values), digits), "slowest_5%": round(worst, digits)}
+
+    return {
+        "calls": len(calls),
+        "time_to_first_token_s": spread("ttft", 3),
+        "latency_s": spread("latency", 3),
+        "output_tokens_per_s": spread("tokens_per_s", 1, slow_is_high=False),
+        "input_tokens": sum(c["input_tokens"] for c in calls),
+        "output_tokens": sum(c["output_tokens"] for c in calls),
+    }
+
+
 def ask_qwen(prompt, system_prompt, max_tokens, temperature=0.7):
-    """Call Qwen through vLLM."""
+    """Call Qwen through vLLM and record its speed and token use."""
 
     client = OpenAI(
         base_url=VLLM_URL,
@@ -51,7 +83,11 @@ def ask_qwen(prompt, system_prompt, max_tokens, temperature=0.7):
         timeout=120.0,
     )
 
-    response = client.chat.completions.create(
+    start = time.perf_counter()
+    first_token = usage = None
+    parts = []
+
+    stream = client.chat.completions.create(
         model=VLLM_MODEL,
         messages=[
             {"role": "system", "content": system_prompt},
@@ -61,9 +97,30 @@ def ask_qwen(prompt, system_prompt, max_tokens, temperature=0.7):
         top_p=0.8,
         max_tokens=max_tokens,
         extra_body={"repetition_penalty": 1.05},
+        stream=True,
+        stream_options={"include_usage": True},
     )
 
-    return response.choices[0].message.content or ""
+    for chunk in stream:
+        if chunk.usage:
+            usage = chunk.usage
+        if chunk.choices and chunk.choices[0].delta.content:
+            first_token = first_token or time.perf_counter()
+            parts.append(chunk.choices[0].delta.content)
+    end = time.perf_counter()
+
+    output_tokens = usage.completion_tokens if usage else 0
+    # Generation speed once the first token is out, so it excludes the reading of the prompt
+    measurable = first_token and output_tokens > 1 and end > first_token
+    CALLS.append({
+        "ttft": first_token - start if first_token else None,
+        "latency": end - start,
+        "tokens_per_s": (output_tokens - 1) / (end - first_token) if measurable else None,
+        "input_tokens": usage.prompt_tokens if usage else 0,
+        "output_tokens": output_tokens,
+    })
+
+    return "".join(parts)
 
 
 def ask_gemini(prompt, system_prompt, max_tokens):
@@ -160,6 +217,15 @@ def model_info() -> dict:
         },
     }
 
+
+
+@mcp.tool()
+def usage_stats() -> dict:
+    """
+    Speed and token use of the local model since the server started (latest 1,000 calls):
+    time to first token, latency, output tokens per second, input and output tokens.
+    """
+    return summarize_calls(list(CALLS))
 
 
 # Words that suggest the message contains health data. This only adds a flag for the support team:
