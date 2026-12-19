@@ -11,6 +11,7 @@ from openai import OpenAI
 from google import genai
 from google.genai import types
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
 # Load .env from the directory containing server.py
 load_dotenv(Path(__file__).with_name(".env"))
@@ -43,6 +44,11 @@ ALLOW_CLOUD = os.getenv("ALLOW_CLOUD", "false").lower() == "true"
 
 # MCP server
 mcp = FastMCP("Health Support Assistant", log_level="WARNING")
+
+# Hints shown by MCP clients before they run a tool: no tool here changes or deletes anything.
+# "Open world" means that a tool may contact an outside service, which only ask_llm can do (Gemini).
+READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+READ_ONLY_EXTERNAL = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
 
 
 # Speed and token use of the latest calls to the local model. Texts are never stored.
@@ -146,7 +152,7 @@ def ask_gemini(prompt, system_prompt, max_tokens):
     return response.text or ""
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY_EXTERNAL)
 def ask_llm(
     prompt: str,
     provider: str = "",
@@ -196,7 +202,7 @@ def ask_llm(
         )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def model_info() -> dict:
     """Get available model configuration."""
 
@@ -219,7 +225,7 @@ def model_info() -> dict:
 
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def usage_stats() -> dict:
     """
     Speed and token use of the local model since the server started (latest 1,000 calls):
@@ -244,7 +250,7 @@ def contains_health_data(text):
     return any(term in lowered for term in HEALTH_TERMS)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def search_knowledge_base(query: str, top_k: int = 3) -> list[dict]:
     """
     Search the support team's internal procedures (Markdown files in knowledge_base/)
@@ -261,7 +267,7 @@ def search_knowledge_base(query: str, top_k: int = 3) -> list[dict]:
     return results[: max(1, min(top_k, 10))]
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def classify_request(message: str) -> dict:
     """
     Classify an incoming patient or customer request: category, urgency (low, medium, high)
@@ -310,7 +316,7 @@ def document_type(text):
     return answer if answer in DOCUMENT_TYPES else "autre"
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def classify_document(filename: str) -> dict:
     """
     Give the type of a patient document stored in documents/ (prescription, test result, report...).
