@@ -108,6 +108,17 @@ it has already read, which makes repeated runs faster: restart it for a comparab
 
 No GPU? Open `colab_demo.ipynb` in Google Colab: it starts the model and runs everything.
 
+## Tests
+
+The model is replaced by a fake one, so the tests need no GPU and take a few seconds:
+
+```bash
+uv pip install pytest
+pytest
+```
+
+They check the code and the data protection rules. The quality of the answers is measured by the scripts in `eval/`.
+
 ## Data protection
 
 - `classify_request` and `classify_document` always use the local model.
@@ -135,3 +146,7 @@ Use MCP when:
 3. You need dynamic discovery of tools and capabilities.
 
 4. You want to expose enterprise systems through a standardized AI integration protocol.
+
+## License
+
+Copyright 2026 Yannick Bouillard. Released under the [Apache License 2.0](LICENSE).
